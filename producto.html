@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Producto — OnlyOG's</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">Only<span>OG's</span></a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="productos.html">Productos</a>
+      <a href="envios.html">Seguimiento</a>
+    </div>
+    <div class="nav-cart" data-open-cart>
+      🛒 CARRITO <span class="nav-cart-count">0</span>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="breadcrumb">
+    <a href="index.html">Home</a><span class="sep">/</span>
+    <a href="productos.html">Productos</a><span class="sep">/</span>
+    <span class="current" id="bcName">Producto</span>
+  </div>
+</div>
+
+<div class="wrap" id="pdContent">
+  <!-- se llena con JS -->
+</div>
+
+<div class="wrap" id="notFound" style="display:none;">
+  <div class="empty-page">
+    <p class="display" style="font-size:32px;">Producto no encontrado</p>
+    <p>Puede que el link esté roto o el producto ya no exista.</p>
+    <a href="productos.html" class="btn btn-acid">Volver al catálogo</a>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-logo">Only<span>OG's</span></div>
+        <p class="footer-desc">Streetwear unisex para quienes no siguen reglas.</p>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Tienda</div>
+        <a href="productos.html">Todos los productos</a>
+        <a href="carrito.html">Carrito</a>
+        <a href="checkout.html">Checkout</a>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Soporte</div>
+        <a href="envios.html">Seguimiento de envío</a>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Marca</div>
+        <a href="admin.html">Admin</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 OnlyOG's.</span><span>Buenos Aires, Argentina</span>
+    </div>
+  </div>
+</footer>
+
+<div class="cart-overlay" id="cartOverlay"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-header">
+    <span class="cart-title">Tu carrito</span>
+    <button class="cart-close" id="cartCloseBtn">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-footer" id="cartFooter" style="display:none;">
+    <div class="cart-subtotal"><span>Subtotal</span><strong id="cartSubtotal">$0</strong></div>
+    <a href="checkout.html" class="btn btn-acid btn-block">Finalizar compra</a>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const productId = params.get('id');
+  const product = findProduct(productId);
+
+  let selectedSize = null;
+  let selectedColor = null;
+
+  if (!product) {
+    document.getElementById('pdContent').style.display = 'none';
+    document.getElementById('notFound').style.display = 'block';
+  } else {
+    document.title = product.name + ' — OnlyOG\'s';
+    document.getElementById('bcName').textContent = product.name;
+    selectedSize = product.sizes[0];
+    selectedColor = product.colors[0].n;
+    renderProduct();
+  }
+
+  function renderProduct() {
+    const el = document.getElementById('pdContent');
+    el.innerHTML = `
+      <div class="pd-grid">
+        <div>
+          <div class="pd-gallery-main ${product.tone}" id="galleryMain">${product.name}</div>
+          <div class="pd-gallery-thumbs">
+            ${[1,2,3,4].map(i => `<div class="pd-thumb ${product.tone} ${i===1?'active':''}">VISTA ${i}</div>`).join('')}
+          </div>
+        </div>
+        <div>
+          ${product.tag ? `<span class="pd-tag">${product.tag}</span>` : ''}
+          <h1 class="pd-name display">${product.name}</h1>
+          <div class="pd-price">
+            ${product.oldPrice ? `<span class="old">${formatPrice(product.oldPrice)}</span>` : ''}
+            ${formatPrice(product.price)}
+          </div>
+          <p class="pd-desc">${product.desc}</p>
+
+          <div class="pd-option-group">
+            <div class="pd-option-label">Talle <span class="selected-value" id="sizeSelected">${selectedSize}</span></div>
+            <div class="size-options" id="sizeOptions">
+              ${product.sizes.map(s => `<button class="size-btn ${s===selectedSize?'selected':''}" data-size="${s}">${s}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="pd-option-group">
+            <div class="pd-option-label">Color <span class="selected-value" id="colorSelected">${selectedColor}</span></div>
+            <div class="color-options" id="colorOptions">
+              ${product.colors.map(c => `<button class="color-btn ${c.n===selectedColor?'selected':''}" data-color="${c.n}" style="background:${c.h}; ${c.h==='#F4F4F0'?'box-shadow:inset 0 0 0 1px var(--line);':''}" title="${c.n}"></button>`).join('')}
+            </div>
+          </div>
+
+          <div class="pd-actions">
+            <button class="btn btn-acid btn-block" id="addToCartBtn">Agregar al carrito — ${formatPrice(product.price)}</button>
+          </div>
+
+          <div class="pd-meta-list">
+            <div class="pd-meta-item">🚚 <span><strong>Envío</strong> con Andreani u OCA. Código de seguimiento generado al confirmar tu compra.</span></div>
+            <div class="pd-meta-item">↩️ <span><strong>Cambios</strong> dentro de los 30 días con etiqueta original.</span></div>
+            <div class="pd-meta-item">🔒 <span><strong>Pago seguro</strong> a través de MercadoPago.</span></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.querySelectorAll('#sizeOptions .size-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedSize = btn.dataset.size;
+        document.querySelectorAll('#sizeOptions .size-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        document.getElementById('sizeSelected').textContent = selectedSize;
+      });
+    });
+
+    document.querySelectorAll('#colorOptions .color-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedColor = btn.dataset.color;
+        document.querySelectorAll('#colorOptions .color-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        document.getElementById('colorSelected').textContent = selectedColor;
+      });
+    });
+
+    document.getElementById('addToCartBtn').addEventListener('click', () => {
+      addToCart(product.id, selectedSize, selectedColor, 1);
+    });
+  }
+</script>
+</body>
+</html>

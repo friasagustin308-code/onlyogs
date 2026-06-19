@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — OnlyOG's</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">Only<span>OG's</span></a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="productos.html">Productos</a>
+      <a href="envios.html">Seguimiento</a>
+    </div>
+    <div class="nav-cart" data-open-cart>
+      🛒 CARRITO <span class="nav-cart-count">0</span>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="breadcrumb">
+    <a href="index.html">Home</a><span class="sep">/</span>
+    <a href="carrito.html">Carrito</a><span class="sep">/</span>
+    <span class="current">Checkout</span>
+  </div>
+</div>
+
+<div class="wrap" id="checkoutWrap">
+  <!-- Llenado por JS -->
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-bottom" style="border-top:none; padding-top:0;">
+      <span>© 2026 OnlyOG's.</span><span>Buenos Aires, Argentina</span>
+    </div>
+  </div>
+</footer>
+
+<div class="cart-overlay" id="cartOverlay"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-header">
+    <span class="cart-title">Tu carrito</span>
+    <button class="cart-close" id="cartCloseBtn">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-footer" id="cartFooter" style="display:none;">
+    <div class="cart-subtotal"><span>Subtotal</span><strong id="cartSubtotal">$0</strong></div>
+    <a href="checkout.html" class="btn btn-acid btn-block">Finalizar compra</a>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  let selectedPayment = 'mercadopago';
+  let selectedCarrier = 'andreani';
+
+  function renderCheckout() {
+    const cart = getCart();
+    const wrap = document.getElementById('checkoutWrap');
+
+    if (!cart.length) {
+      wrap.innerHTML = `
+        <div class="empty-page" style="padding:60px 0;">
+          <p class="display" style="font-size:36px;">No hay nada para pagar</p>
+          <p>Tu carrito está vacío. Agregá productos antes de continuar.</p>
+          <a href="productos.html" class="btn btn-acid">Ver productos</a>
+        </div>
+      `;
+      return;
+    }
+
+    const subtotal = getCartTotal();
+    const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
+    const total = subtotal + shipping;
+
+    const productRows = cart.map(item => {
+      const p = findProduct(item.productId);
+      if (!p) return '';
+      return `
+        <div class="order-product-row">
+          <div class="order-product-thumb ${p.tone}">${p.name.split(' ')[0]}</div>
+          <div style="flex:1;">
+            <div>${escapeHtml(p.name)} ×${item.qty}</div>
+            <div style="color:var(--grey);font-size:11px;">${escapeHtml(item.size)} · ${escapeHtml(item.color)}</div>
+          </div>
+          <div>${formatPrice(p.price * item.qty)}</div>
+        </div>
+      `;
+    }).join('');
+
+    wrap.innerHTML = `
+      <div class="checkout-grid">
+        <div>
+          <div class="checkout-section">
+            <h2 class="checkout-title"><span class="checkout-step-num">01</span> Datos de contacto</h2>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Nombre</label>
+                <input class="form-input" id="ckNombre" type="text" placeholder="Tu nombre">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Apellido</label>
+                <input class="form-input" id="ckApellido" type="text" placeholder="Tu apellido">
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Email</label>
+                <input class="form-input" id="ckEmail" type="email" placeholder="tu@email.com">
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Teléfono / WhatsApp</label>
+                <input class="form-input" id="ckTelefono" type="text" placeholder="11 1234-5678">
+              </div>
+            </div>
+          </div>
+
+          <div class="checkout-section">
+            <h2 class="checkout-title"><span class="checkout-step-num">02</span> Dirección de envío</h2>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label class="form-label">Calle y número</label>
+                <input class="form-input" id="ckCalle" type="text" placeholder="Av. Siempreviva 742">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Ciudad</label>
+                <input class="form-input" id="ckCiudad" type="text" placeholder="Tucumán">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Provincia</label>
+                <input class="form-input" id="ckProvincia" type="text" placeholder="Tucumán">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Código Postal</label>
+                <input class="form-input" id="ckCP" type="text" placeholder="4000">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Transportista</label>
+                <select class="form-input" id="ckCarrier">
+                  <option value="andreani">Andreani</option>
+                  <option value="oca">OCA</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="checkout-section">
+            <h2 class="checkout-title"><span class="checkout-step-num">03</span> Método de pago</h2>
+            <div class="payment-options">
+              <div class="payment-option selected" data-payment="mercadopago">
+                <div class="payment-radio"></div>
+                <div>
+                  <div class="payment-name">MercadoPago</div>
+                  <div class="payment-desc">Tarjeta de crédito, débito o dinero en cuenta</div>
+                </div>
+              </div>
+              <div class="payment-option" data-payment="transferencia">
+                <div class="payment-radio"></div>
+                <div>
+                  <div class="payment-name">Transferencia bancaria</div>
+                  <div class="payment-desc">Recibís los datos por email al confirmar</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="order-summary">
+          <div class="order-summary-title">Tu pedido</div>
+          <div class="order-products">${productRows}</div>
+          <div class="order-line"><span>Subtotal</span><span>${formatPrice(subtotal)}</span></div>
+          <div class="order-line"><span>Envío</span><span>${shipping === 0 ? 'Gratis' : formatPrice(shipping)}</span></div>
+          <div class="order-line total"><span>Total</span><span class="amount">${formatPrice(total)}</span></div>
+          <button class="btn btn-acid btn-block" id="confirmOrderBtn" style="margin-top:20px;">Confirmar y pagar</button>
+          <p style="font-size:11px;color:var(--grey);margin-top:14px;text-align:center;">Al confirmar se genera tu código de seguimiento automáticamente.</p>
+        </div>
+      </div>
+    `;
+
+    document.querySelectorAll('.payment-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        selectedPayment = opt.dataset.payment;
+      });
+    });
+
+    document.getElementById('ckCarrier').addEventListener('change', (e) => {
+      selectedCarrier = e.target.value;
+    });
+
+    document.getElementById('confirmOrderBtn').addEventListener('click', handleConfirmOrder);
+  }
+
+  function handleConfirmOrder() {
+    const nombre = document.getElementById('ckNombre').value.trim();
+    const apellido = document.getElementById('ckApellido').value.trim();
+    const email = document.getElementById('ckEmail').value.trim();
+    const telefono = document.getElementById('ckTelefono').value.trim();
+    const calle = document.getElementById('ckCalle').value.trim();
+    const ciudad = document.getElementById('ckCiudad').value.trim();
+    const provincia = document.getElementById('ckProvincia').value.trim();
+    const cp = document.getElementById('ckCP').value.trim();
+
+    if (!nombre || !apellido || !email || !telefono || !calle || !ciudad || !provincia || !cp) {
+      showToast('Completá todos los campos para continuar');
+      return;
+    }
+
+    const order = createOrder({
+      customer: { nombre, apellido, email, telefono, calle, ciudad, provincia, cp },
+      paymentMethod: selectedPayment,
+      carrier: selectedCarrier
+    });
+
+    // Simula la confirmación de pago (en producción esto sería el redirect a MercadoPago Checkout Pro)
+    window.location.href = `envios.html?order=${order.orderId}`;
+  }
+
+  renderCheckout();
+</script>
+</body>
+</html>

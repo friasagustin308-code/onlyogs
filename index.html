@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OnlyOG's — Streetwear sin filtro</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">Only<span>OG's</span></a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="productos.html">Productos</a>
+      <a href="envios.html">Seguimiento</a>
+    </div>
+    <div class="nav-cart" data-open-cart>
+      🛒 CARRITO <span class="nav-cart-count">0</span>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content wrap">
+    <p class="hero-eyebrow">Colección permanente</p>
+    <h1 class="hero-title display">NO HAY<br><span class="stroke">REGLAS,</span><br>SOLO OG's</h1>
+    <p class="hero-sub">Streetwear unisex hecho para la calle. Sin temporadas, sin etiquetas, sin filtro. Solo lo que se usa de verdad.</p>
+    <div class="hero-ctas">
+      <a href="productos.html" class="btn btn-acid">Ver colección</a>
+      <a href="#destacados" class="btn btn-outline">Lo más nuevo</a>
+    </div>
+  </div>
+</div>
+
+<!-- DESTACADOS -->
+<section id="destacados">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <p class="section-eyebrow">Recién llegado</p>
+        <h2 class="section-title display">Lo más nuevo</h2>
+      </div>
+      <a href="productos.html" class="btn btn-dark btn-sm">Ver todo →</a>
+    </div>
+    <div class="product-grid" id="featuredGrid"></div>
+  </div>
+</section>
+
+<!-- BANNER ENVIO -->
+<section style="padding:0 0 100px;">
+  <div class="wrap">
+    <div style="background:var(--grey-dark); border:1px solid var(--line); padding:48px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:24px;">
+      <div>
+        <p class="section-eyebrow" style="margin-bottom:8px;">Envíos a todo el país</p>
+        <h3 class="display" style="font-size:28px;">Andreani y OCA · Seguimiento en tiempo real</h3>
+      </div>
+      <a href="envios.html" class="btn btn-acid">Rastrear mi pedido</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-logo">Only<span>OG's</span></div>
+        <p class="footer-desc">Streetwear unisex para quienes no siguen reglas. Diseñado en la calle, hecho para la calle.</p>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Tienda</div>
+        <a href="productos.html">Todos los productos</a>
+        <a href="carrito.html">Carrito</a>
+        <a href="checkout.html">Checkout</a>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Soporte</div>
+        <a href="envios.html">Seguimiento de envío</a>
+        <a href="#">Cambios y devoluciones</a>
+        <a href="#">Preguntas frecuentes</a>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Marca</div>
+        <a href="#">Instagram</a>
+        <a href="#">TikTok</a>
+        <a href="admin.html">Admin</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 OnlyOG's. Todos los derechos reservados.</span>
+      <span>Buenos Aires, Argentina</span>
+    </div>
+  </div>
+</footer>
+
+<!-- CART DRAWER -->
+<div class="cart-overlay" id="cartOverlay"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-header">
+    <span class="cart-title">Tu carrito</span>
+    <button class="cart-close" id="cartCloseBtn">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-footer" id="cartFooter" style="display:none;">
+    <div class="cart-subtotal"><span>Subtotal</span><strong id="cartSubtotal">$0</strong></div>
+    <a href="checkout.html" class="btn btn-acid btn-block">Finalizar compra</a>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  function renderFeatured() {
+    const grid = document.getElementById('featuredGrid');
+    const featured = PRODUCTS.slice(0, 4);
+    grid.innerHTML = featured.map(p => `
+      <a href="producto.html?id=${p.id}" class="product-card">
+        <div class="product-img ${p.tone}">
+          ${p.tag ? `<span class="product-tag">${p.tag}</span>` : ''}
+          ${p.name}
+        </div>
+        <div class="product-info">
+          <div class="product-name">${p.name}</div>
+          <div class="product-price">
+            ${p.oldPrice ? `<span class="old">${formatPrice(p.oldPrice)}</span>` : ''}
+            ${formatPrice(p.price)}
+          </div>
+        </div>
+      </a>
+    `).join('');
+  }
+  renderFeatured();
+</script>
+</body>
+</html>

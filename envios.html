@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seguimiento de envío — OnlyOG's</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">Only<span>OG's</span></a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="productos.html">Productos</a>
+      <a href="envios.html" class="active">Seguimiento</a>
+    </div>
+    <div class="nav-cart" data-open-cart>
+      🛒 CARRITO <span class="nav-cart-count">0</span>
+    </div>
+  </div>
+</nav>
+
+<div class="tracking-hero wrap">
+  <p class="section-eyebrow">Andreani · OCA</p>
+  <h1 class="section-title display">Seguí tu envío</h1>
+  <p style="color:var(--grey);max-width:480px;margin:16px auto 0;">Ingresá tu código de seguimiento o el número de pedido que recibiste por email.</p>
+  <div class="tracking-input-row">
+    <input class="form-input" id="trackingInput" type="text" placeholder="Ej: AND-123456789 o OG12345678">
+    <button class="btn btn-acid" id="trackBtn">Rastrear</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="tracking-result" id="trackingResult"></div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-bottom" style="border-top:none; padding-top:0;">
+      <span>© 2026 OnlyOG's.</span><span>Buenos Aires, Argentina</span>
+    </div>
+  </div>
+</footer>
+
+<div class="cart-overlay" id="cartOverlay"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-header">
+    <span class="cart-title">Tu carrito</span>
+    <button class="cart-close" id="cartCloseBtn">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-footer" id="cartFooter" style="display:none;">
+    <div class="cart-subtotal"><span>Subtotal</span><strong id="cartSubtotal">$0</strong></div>
+    <a href="checkout.html" class="btn btn-acid btn-block">Finalizar compra</a>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  function carrierUrl(carrier, code) {
+    return carrier === 'andreani'
+      ? `https://www.andreani.com/#!/personas/tracking/${code}`
+      : `https://www1.oca.com.ar/Tracking/Resultado.aspx?ordennro=${code}`;
+  }
+
+  function renderOrderTracking(order) {
+    const result = document.getElementById('trackingResult');
+    const carrierLabel = order.carrier === 'andreani' ? 'Andreani' : 'OCA';
+
+    result.innerHTML = `
+      <div class="tracking-code-box">
+        <div>
+          <div style="font-size:11px;color:var(--grey);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Código de seguimiento</div>
+          <div class="tracking-code">${order.trackingCode}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;">
+          <span class="tracking-carrier-badge">${carrierLabel}</span>
+          <a href="${carrierUrl(order.carrier, order.trackingCode)}" target="_blank" class="btn btn-outline btn-sm">Ver en ${carrierLabel} ↗</a>
+        </div>
+      </div>
+
+      <h3 class="display" style="font-size:22px;margin-bottom:8px;">Pedido ${order.orderId}</h3>
+      <p style="color:var(--grey);font-size:13px;margin-bottom:36px;">Realizado el ${new Date(order.createdAt).toLocaleDateString('es-AR', { day:'numeric', month:'long', year:'numeric' })} · Total ${formatPrice(order.total)}</p>
+
+      <div class="timeline">
+        ${order.timeline.map(step => `
+          <div class="timeline-step ${step.done ? 'done' : ''}">
+            <div class="timeline-dot"></div>
+            <div class="timeline-title">${step.step}</div>
+            ${step.done && step.date ? `<div class="timeline-date">${new Date(step.date).toLocaleDateString('es-AR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}</div>` : '<div class="timeline-date">Pendiente</div>'}
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="margin-top:48px;padding:24px;background:var(--grey-dark);border:1px solid var(--line);">
+        <p style="font-size:13px;color:var(--grey);">📦 Enviado a: <strong style="color:var(--bone);">${escapeHtml(order.customer.calle)}, ${escapeHtml(order.customer.ciudad)}, ${escapeHtml(order.customer.provincia)} (CP ${escapeHtml(order.customer.cp)})</strong></p>
+      </div>
+    `;
+  }
+
+  function renderNotFound(query) {
+    const result = document.getElementById('trackingResult');
+    result.innerHTML = `
+      <div class="empty-page">
+        <p class="display" style="font-size:28px;">No encontramos ese pedido</p>
+        <p>Revisá que el código "${escapeHtml(query)}" esté bien escrito, o esperá la confirmación por email.</p>
+      </div>
+    `;
+  }
+
+  function doTrack() {
+    const query = document.getElementById('trackingInput').value.trim();
+    if (!query) return;
+
+    const orders = getOrders();
+    let order = orders.find(o => o.trackingCode.toLowerCase() === query.toLowerCase());
+    if (!order) order = orders.find(o => o.orderId.toLowerCase() === query.toLowerCase());
+
+    if (order) renderOrderTracking(order);
+    else renderNotFound(query);
+  }
+
+  document.getElementById('trackBtn').addEventListener('click', doTrack);
+  document.getElementById('trackingInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') doTrack();
+  });
+
+  // Si venimos de checkout con ?order=OG12345678, auto-rastrear
+  const params = new URLSearchParams(window.location.search);
+  const orderParam = params.get('order');
+  if (orderParam) {
+    const orders = getOrders();
+    const order = orders.find(o => o.orderId === orderParam);
+    if (order) {
+      document.getElementById('trackingInput').value = order.trackingCode;
+      renderOrderTracking(order);
+      showToast('¡Pedido confirmado! Tu código de seguimiento ya está listo.');
+    }
+  }
+</script>
+</body>
+</html>

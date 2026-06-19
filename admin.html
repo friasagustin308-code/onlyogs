@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — OnlyOG's</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-logo">Only<span>OG's</span></div>
+    <div class="admin-nav-item active" data-tab="dashboard">📊 Dashboard</div>
+    <div class="admin-nav-item" data-tab="pedidos">📦 Pedidos</div>
+    <div class="admin-nav-item" data-tab="productos">👕 Productos</div>
+    <div class="admin-nav-item" data-tab="ver-tienda">🌐 Ver tienda</div>
+  </aside>
+
+  <main class="admin-main">
+
+    <!-- DASHBOARD -->
+    <div class="admin-tab-content active" id="tab-dashboard">
+      <div class="admin-header">
+        <h1 class="admin-title">Dashboard</h1>
+      </div>
+      <div class="stats-row" id="statsRow"></div>
+      <h2 style="font-size:18px;margin-bottom:18px;">Últimos pedidos</h2>
+      <table class="admin-table">
+        <thead><tr><th>Pedido</th><th>Cliente</th><th>Total</th><th>Estado</th><th>Tracking</th></tr></thead>
+        <tbody id="recentOrdersBody"></tbody>
+      </table>
+    </div>
+
+    <!-- PEDIDOS -->
+    <div class="admin-tab-content" id="tab-pedidos">
+      <div class="admin-header">
+        <h1 class="admin-title">Pedidos</h1>
+      </div>
+      <table class="admin-table">
+        <thead><tr><th>Pedido</th><th>Cliente</th><th>Items</th><th>Total</th><th>Estado</th><th>Tracking</th><th>Acciones</th></tr></thead>
+        <tbody id="ordersBody"></tbody>
+      </table>
+      <div class="admin-empty" id="ordersEmpty" style="display:none;">Todavía no hay pedidos. Cuando alguien compre, va a aparecer acá.</div>
+    </div>
+
+    <!-- PRODUCTOS -->
+    <div class="admin-tab-content" id="tab-productos">
+      <div class="admin-header">
+        <h1 class="admin-title">Productos</h1>
+        <span style="font-size:12px;color:var(--grey);">Catálogo definido en js/app.js</span>
+      </div>
+      <table class="admin-table">
+        <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Talles</th><th>Estado</th></tr></thead>
+        <tbody id="productsBody"></tbody>
+      </table>
+    </div>
+
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  // Tabs
+  document.querySelectorAll('.admin-nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      if (item.dataset.tab === 'ver-tienda') {
+        window.location.href = 'index.html';
+        return;
+      }
+      document.querySelectorAll('.admin-nav-item').forEach(i => i.classList.remove('active'));
+      document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.remove('active'));
+      item.classList.add('active');
+      document.getElementById('tab-' + item.dataset.tab).classList.add('active');
+    });
+  });
+
+  function statusPillHtml(status) {
+    return `<span class="status-pill status-${status}">${status}</span>`;
+  }
+
+  function renderDashboard() {
+    const orders = getOrders();
+    const totalRevenue = orders.reduce((s, o) => s + o.total, 0);
+    const pendientes = orders.filter(o => o.status === 'pendiente').length;
+
+    document.getElementById('statsRow').innerHTML = `
+      <div class="stat-card"><div class="stat-num">${orders.length}</div><div class="stat-label">Pedidos totales</div></div>
+      <div class="stat-card"><div class="stat-num">${formatPrice(totalRevenue)}</div><div class="stat-label">Ingresos totales</div></div>
+      <div class="stat-card"><div class="stat-num">${pendientes}</div><div class="stat-label">Pendientes de envío</div></div>
+      <div class="stat-card"><div class="stat-num">${PRODUCTS.length}</div><div class="stat-label">Productos activos</div></div>
+    `;
+
+    const recent = orders.slice(0, 6);
+    document.getElementById('recentOrdersBody').innerHTML = recent.length ? recent.map(o => `
+      <tr>
+        <td><strong>${o.orderId}</strong></td>
+        <td>${escapeHtml(o.customer.nombre)} ${escapeHtml(o.customer.apellido)}</td>
+        <td>${formatPrice(o.total)}</td>
+        <td>${statusPillHtml(o.status)}</td>
+        <td style="font-family:monospace;font-size:12px;">${o.trackingCode}</td>
+      </tr>
+    `).join('') : `<tr><td colspan="5" class="admin-empty">Todavía no hay pedidos.</td></tr>`;
+  }
+
+  function renderOrders() {
+    const orders = getOrders();
+    const body = document.getElementById('ordersBody');
+    const empty = document.getElementById('ordersEmpty');
+
+    if (!orders.length) {
+      body.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    body.innerHTML = orders.map((o, idx) => `
+      <tr>
+        <td><strong>${o.orderId}</strong><br><span style="color:var(--grey);font-size:11px;">${new Date(o.createdAt).toLocaleDateString('es-AR')}</span></td>
+        <td>${escapeHtml(o.customer.nombre)} ${escapeHtml(o.customer.apellido)}<br><span style="color:var(--grey);font-size:11px;">${escapeHtml(o.customer.email)}</span></td>
+        <td>${o.items.reduce((s,i)=>s+i.qty,0)} u.</td>
+        <td>${formatPrice(o.total)}</td>
+        <td>
+          <select class="form-input" style="padding:6px 10px;font-size:12px;" onchange="updateOrderStatus(${idx}, this.value)">
+            <option value="pendiente" ${o.status==='pendiente'?'selected':''}>pendiente</option>
+            <option value="enviado" ${o.status==='enviado'?'selected':''}>enviado</option>
+            <option value="entregado" ${o.status==='entregado'?'selected':''}>entregado</option>
+          </select>
+        </td>
+        <td style="font-family:monospace;font-size:12px;">${o.trackingCode}<br><span style="color:var(--grey);">${o.carrier}</span></td>
+        <td><a href="envios.html?order=${o.orderId}" target="_blank" class="icon-btn" title="Ver tracking">↗</a></td>
+      </tr>
+    `).join('');
+  }
+
+  function updateOrderStatus(idx, newStatus) {
+    const orders = getOrders();
+    orders[idx].status = newStatus;
+
+    // Actualiza timeline en consecuencia
+    const stepMap = { pendiente: 0, enviado: 2, entregado: 4 };
+    const targetStep = stepMap[newStatus];
+    orders[idx].timeline.forEach((step, i) => {
+      if (i <= targetStep) {
+        step.done = true;
+        if (!step.date) step.date = new Date().toISOString();
+      }
+    });
+
+    saveOrders(orders);
+    renderOrders();
+    renderDashboard();
+    showToast('Estado actualizado ✓');
+  }
+
+  function renderProductsTable() {
+    document.getElementById('productsBody').innerHTML = PRODUCTS.map(p => `
+      <tr>
+        <td><strong>${p.name}</strong></td>
+        <td style="text-transform:capitalize;">${p.category}</td>
+        <td>${formatPrice(p.price)}</td>
+        <td>${p.sizes.join(', ')}</td>
+        <td><span class="status-pill status-entregado">activo</span></td>
+      </tr>
+    `).join('');
+  }
+
+  renderDashboard();
+  renderOrders();
+  renderProductsTable();
+</script>
+</body>
+</html>
